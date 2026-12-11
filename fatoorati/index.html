@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1B5E4B">
+<title>تعبئة فاتورة</title>
+<style>
+  :root{--g:#1B5E4B;--g2:#E6F0EC;--bg:#F6F7F6;--card:#fff;--tx:#1d2521;--mut:#66736d;--line:#dfe5e2;--warn:#b3261e}
+  @media (prefers-color-scheme:dark){:root{--g:#7fd1b3;--g2:#1f3a31;--bg:#111614;--card:#1a201d;--tx:#e6ece9;--mut:#9aa8a2;--line:#2c3531}}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;background:var(--bg);color:var(--tx);font-size:16px;line-height:1.5}
+  header{background:var(--g);color:#fff;padding:18px 16px 22px}
+  @media (prefers-color-scheme:dark){header{color:#0d1a15}}
+  header h1{margin:0;font-size:21px}
+  header p{margin:4px 0 0;opacity:.9;font-size:14px}
+  main{max-width:640px;margin:-12px auto 0;padding:0 12px 120px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+  .card h2{font-size:15px;margin:0 0 10px;color:var(--g)}
+  label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+  input,textarea{width:100%;font:inherit;color:var(--tx);background:transparent;border:1px solid var(--line);border-radius:10px;padding:10px 12px;outline:none}
+  input:focus,textarea:focus{border-color:var(--g);box-shadow:0 0 0 2px color-mix(in srgb,var(--g) 25%,transparent)}
+  .row{display:flex;gap:8px}
+  .row>div{flex:1;min-width:0}
+  .item{border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:10px}
+  .item .top{display:flex;gap:8px;align-items:flex-end}
+  .item .top>div{flex:1}
+  .num{direction:ltr;text-align:right}
+  .del{border:0;background:transparent;color:var(--warn);font-size:20px;width:40px;height:44px;cursor:pointer}
+  .line{display:flex;justify-content:space-between;font-size:13px;color:var(--mut);margin-top:6px}
+  .line b{color:var(--tx);font-weight:600}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;font:inherit;border-radius:12px;padding:12px 16px;cursor:pointer;border:1px solid var(--g);background:transparent;color:var(--g);width:100%}
+  .btn.main{background:var(--g);color:#fff;font-weight:600;font-size:17px;border:0}
+  @media (prefers-color-scheme:dark){.btn.main{color:#0d1a15}}
+  .tot{display:flex;justify-content:space-between;padding:4px 0}
+  .tot.big{font-weight:700;font-size:19px;color:var(--g);border-top:1px solid var(--line);margin-top:6px;padding-top:10px}
+  .pill{display:inline-block;background:var(--g2);color:var(--g);border-radius:99px;padding:3px 10px;font-size:13px;margin:6px 0 0 6px}
+  footer{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
+  footer .in{max-width:640px;margin:auto;display:flex;gap:10px;align-items:center}
+  footer .sum{white-space:nowrap;font-weight:700;color:var(--g)}
+  .note{font-size:13px;color:var(--mut)}
+  #done{display:none}
+  .linkbox{direction:ltr;font-size:12px;word-break:break-all;background:var(--g2);border-radius:10px;padding:10px;max-height:110px;overflow:auto}
+  .err{color:var(--warn);font-size:14px;display:none;margin-top:8px}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="ttl">تعبئة فاتورة</h1>
+  <p id="sub">اكتب المنتجات والأسعار ثم اضغط «إرسال الفاتورة».</p>
+  <div id="pills"></div>
+</header>
+
+<main id="form">
+  <div class="card" id="noteCard" style="display:none"><h2>ملاحظة من البائع</h2><div id="reqNote"></div></div>
+
+  <div class="card">
+    <h2>بياناتك</h2>
+    <div class="row">
+      <div><label for="cn">الاسم</label><input id="cn" maxlength="80" autocomplete="name"></div>
+      <div><label for="cp">الجوال (اختياري)</label><input id="cp" maxlength="30" inputmode="tel" class="num" autocomplete="tel"></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>المنتجات</h2>
+    <div id="items"></div>
+    <button class="btn" id="add" type="button">＋ إضافة منتج</button>
+  </div>
+
+  <div class="card">
+    <h2>المجموع</h2>
+    <div class="tot"><span id="lSum">مجموع البنود</span><span id="vSum">0.00</span></div>
+    <div class="tot"><span>قبل الضريبة</span><span id="vNet">0.00</span></div>
+    <div class="tot"><span id="lVat">الضريبة</span><span id="vVat">0.00</span></div>
+    <div class="tot big"><span>الإجمالي النهائي</span><span id="vTot">0.00</span></div>
+    <p class="note">المبالغ للتوضيح، وسيعيد البائع حسابها في تطبيقه.</p>
+  </div>
+
+  <div class="card">
+    <h2>ملاحظات (اختياري)</h2>
+    <textarea id="no" rows="2" maxlength="300"></textarea>
+  </div>
+  <div class="err" id="err"></div>
+</main>
+
+<main id="done">
+  <div class="card">
+    <h2>✅ الفاتورة جاهزة</h2>
+    <p>أرسل هذا الرابط للبائع، فتفتح الفاتورة في تطبيقه مباشرة.</p>
+    <div style="display:grid;gap:10px">
+      <button class="btn main" id="share" type="button">إرسال الرابط</button>
+      <a class="btn" id="wa" target="_blank" rel="noopener">إرسال عبر واتساب</a>
+      <button class="btn" id="copy" type="button">نسخ الرابط</button>
+      <button class="btn" id="back" type="button" style="border-color:var(--line);color:var(--mut)">رجوع للتعديل</button>
+    </div>
+    <p class="note" id="copied" style="display:none">✔ نُسخ الرابط</p>
+    <div class="linkbox" id="out"></div>
+  </div>
+</main>
+
+<footer id="bar">
+  <div class="in">
+    <div class="sum" id="barTot">0.00</div>
+    <button class="btn main" id="send" type="button">إرسال الفاتورة</button>
+  </div>
+</footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const B64 = {
+  enc(bytes){ let s=""; bytes.forEach(b=>s+=String.fromCharCode(b)); return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,""); },
+  dec(str){ str=str.replace(/-/g,"+").replace(/_/g,"/"); while(str.length%4) str+="="; const s=atob(str); return Uint8Array.from(s,c=>c.charCodeAt(0)); }
+};
+async function pipe(bytes, stream){ const r = new Blob([bytes]).stream().pipeThrough(stream); return new Uint8Array(await new Response(r).arrayBuffer()); }
+async function encode(obj){
+  const raw = new TextEncoder().encode(JSON.stringify(obj));
+  if (window.CompressionStream) { try { return "z." + B64.enc(await pipe(raw, new CompressionStream("deflate-raw"))); } catch(e){} }
+  return "j." + B64.enc(raw);
+}
+async function decode(p){
+  const [k, body] = [p.slice(0,1), p.slice(2)];
+  const bytes = B64.dec(body);
+  const out = k === "z" ? await pipe(bytes, new DecompressionStream("deflate-raw")) : bytes;
+  return JSON.parse(new TextDecoder().decode(out));
+}
+// أرقام عربية → إنجليزية
+const latin = s => String(s||"").replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d)).replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٫,]/g,".");
+const num = s => { const v = parseFloat(latin(s)); return isFinite(v) && v >= 0 ? v : 0; };
+const r2 = v => Math.round((v + Number.EPSILON) * 100) / 100;
+const money = v => r2(v).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+
+let req = { s:"", t:15, m:0, c:"ر.س", r:"", n:"" };
+let items = [];
+const KEY = () => "fatoorati-draft-" + (req.r || "x");
+
+function itemEl(it){
+  const d = document.createElement("div"); d.className = "item";
+  d.innerHTML = `
+    <div class="top">
+      <div><label>اسم المنتج</label><input class="n" maxlength="120"></div>
+      <button class="del" type="button" aria-label="حذف">✕</button>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <div><label class="pl"></label><input class="p num" inputmode="decimal" placeholder="0"></div>
+      <div style="flex:.7"><label>الكمية</label><input class="q num" inputmode="decimal"></div>
+    </div>
+    <div class="line"><span class="o"></span><b class="lt"></b></div>`;
+  const [n,p,q] = [d.querySelector(".n"), d.querySelector(".p"), d.querySelector(".q")];
+  n.value = it.name; p.value = it.price; q.value = it.qty;
+  d.querySelector(".pl").textContent = req.m === 1 ? "السعر (شامل الضريبة)" : "السعر (قبل الضريبة)";
+  n.oninput = () => { it.name = n.value; update(); };
+  p.oninput = () => { it.price = p.value; update(); };
+  q.oninput = () => { it.qty = q.value; update(); };
+  d.querySelector(".del").onclick = () => { items = items.filter(x => x !== it); if (!items.length) items.push(blank()); render(); };
+  it.el = d; return d;
+}
+const blank = () => ({ name:"", price:"", qty:"1" });
+function render(){ const box = $("items"); box.innerHTML = ""; items.forEach(it => box.appendChild(itemEl(it))); update(); }
+
+function totals(){
+  const rate = Math.min(num(req.t),100)/100;
+  let sum = 0;
+  items.forEach(it => {
+    const lt = r2(num(it.price) * num(it.qty)); sum += lt;
+    if (it.el) {
+      it.el.querySelector(".lt").textContent = lt ? "المجموع: " + money(lt) : "";
+      const p = num(it.price);
+      it.el.querySelector(".o").textContent = p ? (req.m === 1 ? "قبل الضريبة: " + money(p/(1+rate)) : "بعد الضريبة: " + money(p*(1+rate))) + " للوحدة" : "";
+    }
+  });
+  sum = r2(sum);
+  if (req.m === 1) { const net = r2(sum/(1+rate)); return { sum, net, vat: r2(sum-net), tot: sum }; }
+  const vat = r2(sum*rate); return { sum, net: sum, vat, tot: r2(sum+vat) };
+}
+function update(){
+  const t = totals(), c = " " + req.c;
+  $("vSum").textContent = money(t.sum) + c; $("vNet").textContent = money(t.net) + c;
+  $("vVat").textContent = money(t.vat) + c; $("vTot").textContent = money(t.tot) + c;
+  $("barTot").textContent = money(t.tot) + c;
+  saveDraft();
+}
+function saveDraft(){
+  try { localStorage.setItem(KEY(), JSON.stringify({ cn:$("cn").value, cp:$("cp").value, no:$("no").value, it:items.map(({name,price,qty})=>({name,price,qty})) })); } catch(e){}
+}
+function loadDraft(){
+  try { const d = JSON.parse(localStorage.getItem(KEY()) || "null"); if (!d) return false;
+    $("cn").value = d.cn||""; $("cp").value = d.cp||""; $("no").value = d.no||""; items = (d.it||[]).slice(0,200);
+    return items.length > 0; } catch(e){ return false; }
+}
+
+let link = "";
+async function send(){
+  const err = $("err"); err.style.display = "none";
+  const list = items.map(it => [it.name.trim().slice(0,120), r2(num(it.price)), num(it.qty)]).filter(x => x[0] || x[1]);
+  if (!list.length) { err.textContent = "أضف منتجًا واحدًا على الأقل."; err.style.display = "block"; return; }
+  if (list.some(x => !x[1])) { err.textContent = "بعض المنتجات بلا سعر."; err.style.display = "block"; return; }
+  const inv = { v:1, r:req.r, cn:$("cn").value.trim(), cp:latin($("cp").value.trim()), no:$("no").value.trim(), t:num(req.t), m:req.m, c:req.c, it:list };
+  const base = location.origin + location.pathname.replace(/\/(index\.html)?$/, "");
+  link = base + "/i/#" + await encode(inv);
+  $("out").textContent = link;
+  const msg = "فاتورة" + (inv.cn ? " من " + inv.cn : "") + " — الإجمالي " + $("barTot").textContent;
+  $("wa").href = "https://wa.me/?text=" + encodeURIComponent(msg + "\n" + link);
+  $("form").style.display = "none"; $("bar").style.display = "none"; $("done").style.display = "block";
+  scrollTo(0,0);
+}
+$("send").onclick = send;
+$("back").onclick = () => { $("done").style.display = "none"; $("form").style.display = "block"; $("bar").style.display = "block"; };
+$("add").onclick = () => { const it = blank(); items.push(it); $("items").appendChild(itemEl(it)); update(); it.el.querySelector(".n").focus(); };
+$("copy").onclick = async () => { try { await navigator.clipboard.writeText(link); } catch(e) { const r=document.createRange(); r.selectNode($("out")); getSelection().removeAllRanges(); getSelection().addRange(r); document.execCommand("copy"); } $("copied").style.display = "block"; };
+$("share").onclick = async () => {
+  if (navigator.share) { try { await navigator.share({ title:"فاتورة", text:"فاتورة" + ($("cn").value ? " من " + $("cn").value : "") + ":", url:link }); return; } catch(e) { if (e.name === "AbortError") return; } }
+  $("copy").click();
+};
+["cn","cp","no"].forEach(id => $(id).oninput = saveDraft);
+
+(async function init(){
+  const h = location.hash.slice(1);
+  if (h) { try { const d = await decode(h); req = { s:String(d.s||"").slice(0,80), t:num(d.t), m:d.m===1?1:0, c:String(d.c||"ر.س").slice(0,8), r:String(d.r||"").slice(0,20), n:String(d.n||"").slice(0,200) }; }
+    catch(e) { $("sub").textContent = "الرابط غير مكتمل؛ يمكنك التعبئة على أي حال."; } }
+  if (req.s) $("ttl").textContent = "فاتورة لـ " + req.s;
+  const pills = $("pills");
+  [ "الضريبة " + req.t + "%", req.m === 1 ? "الأسعار شاملة الضريبة" : "الأسعار قبل الضريبة" ].forEach(t => { const s=document.createElement("span"); s.className="pill"; s.textContent=t; pills.appendChild(s); });
+  if (req.n) { $("noteCard").style.display = "block"; $("reqNote").textContent = req.n; }
+  $("lSum").textContent = req.m === 1 ? "مجموع البنود (شامل)" : "مجموع البنود";
+  $("lVat").textContent = "الضريبة " + req.t + "%";
+  if (!loadDraft()) items = [blank()];
+  render();
+})();
+</script>
+</body>
+</html>

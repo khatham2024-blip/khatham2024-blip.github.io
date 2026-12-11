@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "app.fatoorati",
+    "sha256_cert_fingerprints": ["B6:4E:D9:A0:03:5F:7B:49:7E:59:14:3E:A3:0B:D7:F2:E2:86:54:D1:3A:58:5F:18:9C:E5:6A:0E:02:6C:65:DD"]
+  }
+}]
