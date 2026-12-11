@@ -89,10 +89,12 @@
   <div class="card">
     <h2>✅ الفاتورة جاهزة</h2>
     <p>أرسل هذا الرابط للبائع، فتفتح الفاتورة في تطبيقه مباشرة.</p>
+    <p class="note">احتفظ برابط الصفحة الأصلي، فهو ثابت وتستطيع منه تعبئة فاتورة جديدة متى شئت.</p>
     <div style="display:grid;gap:10px">
       <button class="btn main" id="share" type="button">إرسال الرابط</button>
       <a class="btn" id="wa" target="_blank" rel="noopener">إرسال عبر واتساب</a>
       <button class="btn" id="copy" type="button">نسخ الرابط</button>
+      <button class="btn" id="again" type="button">تعبئة فاتورة جديدة</button>
       <button class="btn" id="back" type="button" style="border-color:var(--line);color:var(--mut)">رجوع للتعديل</button>
     </div>
     <p class="note" id="copied" style="display:none">✔ نُسخ الرابط</p>
@@ -134,7 +136,6 @@ const money = v => r2(v).toLocaleString("en-US",{minimumFractionDigits:2,maximum
 
 let req = { s:"", t:15, m:0, c:"ر.س", r:"", n:"" };
 let items = [];
-const KEY = () => "fatoorati-draft-" + (req.r || "x");
 
 function itemEl(it){
   const d = document.createElement("div"); d.className = "item";
@@ -180,24 +181,17 @@ function update(){
   $("vSum").textContent = money(t.sum) + c; $("vNet").textContent = money(t.net) + c;
   $("vVat").textContent = money(t.vat) + c; $("vTot").textContent = money(t.tot) + c;
   $("barTot").textContent = money(t.tot) + c;
-  saveDraft();
-}
-function saveDraft(){
-  try { localStorage.setItem(KEY(), JSON.stringify({ cn:$("cn").value, cp:$("cp").value, no:$("no").value, it:items.map(({name,price,qty})=>({name,price,qty})) })); } catch(e){}
-}
-function loadDraft(){
-  try { const d = JSON.parse(localStorage.getItem(KEY()) || "null"); if (!d) return false;
-    $("cn").value = d.cn||""; $("cp").value = d.cp||""; $("no").value = d.no||""; items = (d.it||[]).slice(0,200);
-    return items.length > 0; } catch(e){ return false; }
 }
 
 let link = "";
+const uid = () => { const a = new Uint8Array(9); crypto.getRandomValues(a); return B64.enc(a); };
+function resetForm(){ $("cn").value = ""; $("cp").value = ""; $("no").value = ""; items = [blank()]; render(); $("copied").style.display = "none"; }
 async function send(){
   const err = $("err"); err.style.display = "none";
   const list = items.map(it => [it.name.trim().slice(0,120), r2(num(it.price)), num(it.qty)]).filter(x => x[0] || x[1]);
   if (!list.length) { err.textContent = "أضف منتجًا واحدًا على الأقل."; err.style.display = "block"; return; }
   if (list.some(x => !x[1])) { err.textContent = "بعض المنتجات بلا سعر."; err.style.display = "block"; return; }
-  const inv = { v:1, r:req.r, cn:$("cn").value.trim(), cp:latin($("cp").value.trim()), no:$("no").value.trim(), t:num(req.t), m:req.m, c:req.c, it:list };
+  const inv = { v:1, u:uid(), r:req.r, cn:$("cn").value.trim(), cp:latin($("cp").value.trim()), no:$("no").value.trim(), t:num(req.t), m:req.m, c:req.c, it:list };
   const base = location.origin + location.pathname.replace(/\/(index\.html)?$/, "");
   link = base + "/i/#" + await encode(inv);
   $("out").textContent = link;
@@ -207,6 +201,7 @@ async function send(){
   scrollTo(0,0);
 }
 $("send").onclick = send;
+$("again").onclick = () => { resetForm(); $("back").onclick(); scrollTo(0,0); };
 $("back").onclick = () => { $("done").style.display = "none"; $("form").style.display = "block"; $("bar").style.display = "block"; };
 $("add").onclick = () => { const it = blank(); items.push(it); $("items").appendChild(itemEl(it)); update(); it.el.querySelector(".n").focus(); };
 $("copy").onclick = async () => { try { await navigator.clipboard.writeText(link); } catch(e) { const r=document.createRange(); r.selectNode($("out")); getSelection().removeAllRanges(); getSelection().addRange(r); document.execCommand("copy"); } $("copied").style.display = "block"; };
@@ -214,7 +209,6 @@ $("share").onclick = async () => {
   if (navigator.share) { try { await navigator.share({ title:"فاتورة", text:"فاتورة" + ($("cn").value ? " من " + $("cn").value : "") + ":", url:link }); return; } catch(e) { if (e.name === "AbortError") return; } }
   $("copy").click();
 };
-["cn","cp","no"].forEach(id => $(id).oninput = saveDraft);
 
 (async function init(){
   const h = location.hash.slice(1);
@@ -226,7 +220,7 @@ $("share").onclick = async () => {
   if (req.n) { $("noteCard").style.display = "block"; $("reqNote").textContent = req.n; }
   $("lSum").textContent = req.m === 1 ? "مجموع البنود (شامل)" : "مجموع البنود";
   $("lVat").textContent = "الضريبة " + req.t + "%";
-  if (!loadDraft()) items = [blank()];
+  items = [blank()];
   render();
 })();
 </script>
